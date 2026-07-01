@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stack technique SVR / KRESK — Cartographie SI</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+    background: #f4f3f0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 24px;
+  }
+
+  .page-header {
+    width: 100%;
+    max-width: 900px;
+    margin-bottom: 32px;
+  }
+
+  .page-header h1 {
+    font-size: 22px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin-bottom: 6px;
+  }
+
+  .page-header p {
+    font-size: 14px;
+    color: #666;
+  }
+
+  .meta-row {
+    display: flex;
+    gap: 24px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+
+  .meta-item {
+    font-size: 12px;
+    color: #888;
+  }
+
+  .meta-item span {
+    color: #444;
+    font-weight: 500;
+  }
+
+  .card {
+    background: #fff;
+    border-radius: 16px;
+    border: 1px solid rgba(0,0,0,0.08);
+    padding: 32px;
+    width: 100%;
+    max-width: 900px;
+    margin-bottom: 24px;
+  }
+
+  .layer-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #aaa;
+    margin-bottom: 10px;
+  }
+
+  .layer {
+    margin-bottom: 8px;
+  }
+
+  .blocks {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .block {
+    flex: 1;
+    min-width: 180px;
+    border-radius: 10px;
+    padding: 14px 16px;
+    position: relative;
+    cursor: default;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+
+  .block:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+  }
+
+  .block-title {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .block-sub {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .block-tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 20px;
+    margin-bottom: 6px;
+    letter-spacing: 0.03em;
+  }
+
+  /* Couleurs par couche */
+  .layer-ext .block   { background: #f4f3f0; border: 1px solid #ddd; }
+  .layer-ext .block-title { color: #444; }
+  .layer-ext .block-sub   { color: #777; }
+  .layer-ext .block-tag   { background: #e8e7e4; color: #666; }
+
+  .layer-ops .block   { background: #fef3ee; border: 1px solid #f5c4b3; }
+  .layer-ops .block-title { color: #712B13; }
+  .layer-ops .block-sub   { color: #993C1D; }
+  .layer-ops .block-tag   { background: #F5C4B3; color: #712B13; }
+
+  .layer-int .block   { background: #f4f3f0; border: 1px dashed #bbb; }
+  .layer-int .block-title { color: #444; }
+  .layer-int .block-sub   { color: #777; }
+  .layer-int .block-tag   { background: #e0dedb; color: #555; }
+
+  .layer-dwh .block   { background: #f0effe; border: 1px solid #AFA9EC; }
+  .layer-dwh .block-title { color: #26215C; }
+  .layer-dwh .block-sub   { color: #534AB7; }
+  .layer-dwh .block-tag   { background: #CECBF6; color: #26215C; }
+
+  .layer-ia .block    { background: #e8faf3; border: 1px solid #9FE1CB; }
+  .layer-ia .block-title  { color: #04342C; }
+  .layer-ia .block-sub    { color: #0F6E56; }
+  .layer-ia .block-tag    { background: #9FE1CB; color: #04342C; }
+
+  .layer-collab .block { background: #eaf3fb; border: 1px solid #B5D4F4; }
+  .layer-collab .block-title { color: #042C53; }
+  .layer-collab .block-sub   { color: #185FA5; }
+  .layer-collab .block-tag   { background: #B5D4F4; color: #042C53; }
+
+  /* Flèche entre couches */
+  .arrow-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 0;
+    color: #bbb;
+    font-size: 18px;
+    gap: 8px;
+  }
+
+  .arrow-row span {
+    font-size: 11px;
+    color: #bbb;
+    font-style: italic;
+  }
+
+  /* Callout antipattern */
+  .antipattern {
+    background: #fffbea;
+    border: 1px solid #f0d070;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: #7a5c00;
+    margin-top: 10px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .antipattern::before {
+    content: "⚠";
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  /* Légende */
+  .legend {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #666;
+  }
+
+  .legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    flex-shrink: 0;
+    border: 1px solid rgba(0,0,0,0.15);
+  }
+
+  /* Note bas de page */
+  .footer-note {
+    font-size: 11px;
+    color: #aaa;
+    text-align: center;
+    margin-top: 8px;
+  }
+
+  .wide-block {
+    flex: 2;
+  }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>Stack technique SVR / KRESK Cosmétiques</h1>
+  <p>Cartographie des systèmes SI — document d'onboarding</p>
+  <div class="meta-row">
+    <div class="meta-item">Mission <span>Stratégie IA SVR / KRESK</span></div>
+    <div class="meta-item">Auteur <span>Wavestone — Practice Digital & IA</span></div>
+    <div class="meta-item">Usage <span>Onboarding équipe mission</span></div>
+  </div>
+</div>
+
+<div class="card">
+
+  <!-- COUCHE 1 : DONNÉES EXTERNES -->
+  <div class="layer">
+    <div class="layer-label">Données externes & sources spécialisées</div>
+    <div class="blocks layer-ext">
+      <div class="block">
+        <div class="block-tag">Sell-out</div>
+        <div class="block-title">GERS / IQVIA</div>
+        <div class="block-sub">Panelistes officines — données de vente en pharmacie. Transmises en fichiers plats (Excel), non intégrées au CRM aujourd'hui.</div>
+      </div>
+      <div class="block">
+        <div class="block-tag">Supply chain</div>
+        <div class="block-title">Colibri</div>
+        <div class="block-sub">Outil de prévision de la demande avec modules ML. Alimente les prévisions de production et de stock.</div>
+      </div>
+      <div class="block">
+        <div class="block-tag">R&D · on-prem · confidentiel</div>
+        <div class="block-title">Coptis</div>
+        <div class="block-sub">Base de formulation R&D. Sur réseau interne uniquement — cloud interdit pour les formules. Migration SaaS prévue fin 2028.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-row">↓ <span>alimentation des systèmes opérationnels</span> ↓</div>
+
+  <!-- COUCHE 2 : OPÉRATIONNEL -->
+  <div class="layer">
+    <div class="layer-label">Couche opérationnelle — sources transactionnelles</div>
+    <div class="blocks layer-ops">
+      <div class="block">
+        <div class="block-tag">ERP · on-prem</div>
+        <div class="block-title">Sage X3</div>
+        <div class="block-sub">ERP principal de SVR. Gère commandes, facturation, stocks. Multi-instances. Pas d'API native documentée — point de friction pour les connecteurs IA.</div>
+      </div>
+      <div class="block">
+        <div class="block-tag">CRM · en migration</div>
+        <div class="block-title">Solupharm → OpenPharma</div>
+        <div class="block-sub">CRM des délégués terrain. 10 000 fiches clients. Migration en cours vers OpenPharma (Nomadia). Qualité de la BDD client à fiabiliser avant les use cases IA.</div>
+      </div>
+      <div class="block">
+        <div class="block-tag">Service client · SaaS</div>
+        <div class="block-title">Freshdesk</div>
+        <div class="block-sub">Outil de ticketing service client (Charlène, DSI SC). Freddy AI disponible nativement. Architecture cible : LLM externe via API Freshdesk + RAG sur procédures SC et catalogue Coptis.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-row">↓ <span>intégration & consolidation vers le DWH</span> ↓</div>
+
+  <!-- COUCHE 3 : INTÉGRATION -->
+  <div class="layer">
+    <div class="layer-label">Couche intégration (ETL / iPaaS)</div>
+    <div class="blocks layer-int">
+      <div class="block wide-block">
+        <div class="block-tag">En évaluation</div>
+        <div class="block-title">Alumio (iPaaS)</div>
+        <div class="block-sub">Candidat au rôle de connecteur entre Sage X3, Freshdesk, GERS/IQVIA et OpenPharma. Evaluation en cours par la DSI. Son rôle : faire circuler la donnée entre les systèmes sans connexion directe aux bases de données brutes.</div>
+      </div>
+    </div>
+    <div class="antipattern">Antipattern à éviter : ne jamais connecter directement un use case IA aux bases de données brutes — l'intégration doit passer par l'API applicative ou le connecteur ETL.</div>
+  </div>
+
+  <div class="arrow-row">↓ <span>chargement batch nocturne vers le DWH</span> ↓</div>
+
+  <!-- COUCHE 4 : DWH / BI -->
+  <div class="layer">
+    <div class="layer-label">Couche BI / DWH — centralisation & restitution</div>
+    <div class="blocks layer-dwh">
+      <div class="block wide-block">
+        <div class="block-tag">On-prem · batch nocturne · en décélération marché</div>
+        <div class="block-title">DWH Oracle on-prem</div>
+        <div class="block-sub">Entrepôt de données central. Consolide les données issues de Sage X3 et des autres sources. Alimente la couche BI (OBIEE, Essbase, Dodeca). Point de centralisation unique — mais batch nocturne (pas de temps réel), pas de connexion native aux outils IA cloud, pas de stockage vectoriel natif.</div>
+      </div>
+      <div class="block">
+        <div class="block-tag">Restitution · rapports direction</div>
+        <div class="block-title">Oracle BI (OBIEE / Essbase / Dodeca)</div>
+        <div class="block-sub">Couche de visualisation. Produit les dashboards et rapports utilisés par les métiers et la direction. Source du PoC Talk to My Data.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-row">↓ <span>alimentation des use cases IA (cible P1)</span> ↓</div>
+
+  <!-- COUCHE 5 : IA -->
+  <div class="layer">
+    <div class="layer-label">Couche IA — use cases prioritaires P1</div>
+    <div class="blocks layer-ia">
+      <div class="block">
+        <div class="block-tag">Ventes · P1 · OCI + Gemini 2.5</div>
+        <div class="block-title">Talk to My Data (TtMD)</div>
+        <div class="block-sub">Outil de préparation de visite pour les délégués pharmaceutiques. Questions en langage naturel sur les données clients. Rafraîchissement J-1. PoC sur 2 users, MVP sur 58 délégués. Budget : ~78k€.</div>
+      </div>
+      <div class="block">
+        <div class="block-tag">Ventes · P1/P2 · OpenPharma</div>
+        <div class="block-title">Fiche client dynamique + NBO</div>
+        <div class="block-sub">Fiche de visite auto-générée depuis OpenPharma + Sage X3 + GERS/IQVIA. Next Best Offer en surcouche (P2). Dépend de la fiabilisation de la BDD client (EN-1).</div>
+      </div>
+      <div class="block">
+        <div class="block-tag">Service client · P1 · Freshdesk</div>
+        <div class="block-title">Automatisation SC (Freddy AI / LLM)</div>
+        <div class="block-sub">Freddy AI comme premier niveau P1. LLM externe (RAG sur procédures + catalogue Coptis) en P2. Architecture model-agnostic via API Freshdesk.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-row">↓ <span>couche collaborative transverse</span> ↓</div>
+
+  <!-- COUCHE 6 : PRODUCTIVITÉ -->
+  <div class="layer">
+    <div class="layer-label">Couche productivité & collaboratif</div>
+    <div class="blocks layer-collab">
+      <div class="block wide-block">
+        <div class="block-tag">M365 · licences à qualifier</div>
+        <div class="block-title">Microsoft 365 — SharePoint · Teams · Copilot Chat</div>
+        <div class="block-sub">Base documentaire pour les use cases RAG (procédures internes, supports marketing, CR réunions). Licences Copilot Chat déjà acquises — POCs opportunistes sans cadre. Copilot M365 complet en cours d'évaluation (formation CODIR prévue). Qualité du corpus SharePoint = prérequis au ROI Copilot.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- LÉGENDE -->
+<div class="card" style="padding: 20px 32px;">
+  <div class="layer-label" style="margin-bottom:12px">Légende des couches</div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#f4f3f0;"></div> Données externes</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#fef3ee; border-color:#f5c4b3;"></div> Opérationnel (sources)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f4f3f0; border-color:#bbb;"></div> Intégration (ETL)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f0effe; border-color:#AFA9EC;"></div> BI / DWH</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#e8faf3; border-color:#9FE1CB;"></div> IA (use cases cibles)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#eaf3fb; border-color:#B5D4F4;"></div> Collaboratif / Productivité</div>
+  </div>
+</div>
+
+<div class="footer-note">Wavestone — Mission Stratégie IA SVR / KRESK Cosmétiques · Document interne onboarding · 2026</div>
+
+</body>
+</html>
